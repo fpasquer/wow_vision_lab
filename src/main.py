@@ -11,6 +11,8 @@ from detector import DEFAULT_CONFIDENCE, Detector
 from output import DetectionOutput, write_summary
 from video import VideoSummary, read_video
 
+DEFAULT_OUTPUT_PATH = Path("data/output/summary.json")
+DEFAULT_MODEL_PATH = Path("data/models/yolo11n.pt")
 DEFAULT_FRAME_STEP = 5
 
 
@@ -27,15 +29,15 @@ def _parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("data/output/summary.json"),
-        help="JSON output path (default: data/output/summary.json).",
+        default=DEFAULT_OUTPUT_PATH,
+        help="JSON output path (default: %(default)s).",
     )
     parser.add_argument(
         "--model",
         type=Path,
         nargs="?",
-        const=Path("data/models/yolo11n.pt"),
-        help="Enable detection with local weights (default: data/models/yolo11n.pt).",
+        const=DEFAULT_MODEL_PATH,
+        help="Enable detection with local weights (default: %(const)s).",
     )
     parser.add_argument(
         "--confidence",
