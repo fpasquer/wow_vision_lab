@@ -40,6 +40,7 @@ class DetectionOutput:
         self._json: TextIO | None = None
         self._video: cv2.VideoWriter | None = None
         self._has_record = False
+        self._latest_detections: list[Detection] = []
 
     def __enter__(self) -> Self:
         self.summary_path.parent.mkdir(parents=True, exist_ok=True)
@@ -88,7 +89,8 @@ class DetectionOutput:
             )
             self._json.write((",\n" if self._has_record else "") + content)
             self._has_record = True
-            _annotate_frame(frame, detections)
+            self._latest_detections = list(detections)
+        _annotate_frame(frame, self._latest_detections)
         self._video.write(frame)
 
     def finalize(self, summary: VideoSummary) -> None:

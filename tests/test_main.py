@@ -293,10 +293,37 @@ class TestDetectionMain(unittest.TestCase):
         self.assertEqual(self.detector_type.return_value.detect.call_count, 3)
         self.assertEqual(list(Path(self.directory.name).glob(".detection-*")), [])
 
-    def test_annotated_video_keeps_all_frames_and_only_marks_sampled_frames(self) -> None:
+    def _assert_pixel_annotated(
+        self, frame: np.ndarray, row: int, column: int, annotated: bool
+    ) -> None:
+        blue, green, red = (int(value) for value in frame[row, column])
+        if annotated:
+            self.assertGreater(green, max(blue, red) + 50)
+        else:
+            self.assertLessEqual(abs(green - red), 5)
+
+    def test_annotated_video_keeps_latest_detections_until_next_inference(self) -> None:
+        box_a = {
+            "class_id": 0, "class_name": "person", "confidence": 0.8,
+            "bbox": [4.0, 4.0, 20.0, 20.0],
+        }
+        box_b = {
+            "class_id": 1, "class_name": "bicycle", "confidence": 0.7,
+            "bbox": [36.0, 24.0, 56.0, 44.0],
+        }
+        self.detector_type.return_value.detect.side_effect = [[box_a], [box_b], []]
         with generated_video() as input_path:
             exit_code, errors = self._run(input_path)
         self.assertEqual(exit_code, 0, errors)
+        metadata = json.loads(self.detection_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            metadata["frames"],
+            [
+                {"frame_index": 0, "timestamp_seconds": 0.0, "detections": [box_a]},
+                {"frame_index": 5, "timestamp_seconds": 5 / 12.0, "detections": [box_b]},
+                {"frame_index": 10, "timestamp_seconds": 10 / 12.0, "detections": []},
+            ],
+        )
         capture = cv2.VideoCapture(str(self.video_path))
         try:
             self.assertTrue(capture.isOpened())
@@ -307,11 +334,8 @@ class TestDetectionMain(unittest.TestCase):
                 if not success:
                     break
                 self.assertEqual(frame.shape, (48, 64, 3))
-                blue, green, red = (int(value) for value in frame[8, 8])
-                if index % 5 == 0:
-                    self.assertGreater(green, max(blue, red) + 50)
-                else:
-                    self.assertLessEqual(abs(green - red), 5)
+                self._assert_pixel_annotated(frame, 20, 12, index < 5)
+                self._assert_pixel_annotated(frame, 44, 46, 5 <= index < 10)
                 index += 1
             self.assertEqual(index, 12)
         finally:
