@@ -61,6 +61,8 @@ class TestDetectorIntegration(unittest.TestCase):
             self.assertEqual(summary["status"], "completed")
             self.assertNotIn("warning", summary)
             self.assertEqual(metadata["model"], "yolo11n.pt")
+            self.assertEqual(metadata["frame_step"], 5)
+            self.assertEqual(metadata["confidence"], 0.25)
             self.assertEqual(
                 [frame["frame_index"] for frame in metadata["frames"]], [0, 5, 10]
             )

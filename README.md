@@ -214,12 +214,15 @@ inference, replacing them on the next sampled frame (including clearing them
 when no objects are detected). The MP4 uses OpenCV's `mp4v` writer and does not
 preserve audio.
 
-Detection JSON contains the selected weights filename and one record per
-sampled frame, including frames without detections:
+Detection JSON contains the selected weights filename, sampling step,
+confidence threshold, and one record per sampled frame, including frames
+without detections:
 
 ```json
 {
   "model": "yolo11n.pt",
+  "frame_step": 5,
+  "confidence": 0.25,
   "frames": [
     {
       "frame_index": 0,

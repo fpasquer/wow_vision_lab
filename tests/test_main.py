@@ -281,6 +281,8 @@ class TestDetectionMain(unittest.TestCase):
             metadata,
             {
                 "model": "yolo11n.pt",
+                "frame_step": 5,
+                "confidence": 0.25,
                 "frames": [
                     {
                         "frame_index": index, "timestamp_seconds": index / 12.0,
@@ -357,6 +359,8 @@ class TestDetectionMain(unittest.TestCase):
                         self.detection_path.read_text(encoding="utf-8")
                     )
                     self.assertEqual(metadata["model"], "custom.pt")
+                    self.assertEqual(metadata["frame_step"], step)
+                    self.assertEqual(metadata["confidence"], 0.7)
                     self.assertEqual(
                         [frame["frame_index"] for frame in metadata["frames"]],
                         list(range(0, 12, step)),

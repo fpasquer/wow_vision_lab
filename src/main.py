@@ -60,7 +60,13 @@ def _parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def _detect_video(arguments: argparse.Namespace) -> VideoSummary:
-    outputs = DetectionOutput(arguments.output, arguments.model, arguments.input)
+    outputs = DetectionOutput(
+        arguments.output,
+        arguments.model,
+        arguments.input,
+        arguments.frame_step,
+        arguments.confidence,
+    )
     detector = Detector(arguments.model, arguments.confidence)
 
     def process_frame(
