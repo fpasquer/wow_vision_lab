@@ -17,7 +17,12 @@ from .summary import write_summary
 
 class DetectionOutput:
     def __init__(
-        self, summary_path: Path, model_path: Path, input_path: Path
+        self,
+        summary_path: Path,
+        model_path: Path,
+        input_path: Path,
+        frame_step: int,
+        confidence: float,
     ) -> None:
         self.summary_path = summary_path
         self.detection_path = summary_path.with_name(
@@ -36,10 +41,13 @@ class DetectionOutput:
             raise ValueError("Detection output paths must be files, not directories.")
         self._summary_target = resolved[0]
         self.model_name = model_path.name
+        self.frame_step = frame_step
+        self.confidence = confidence
         self._directory: TemporaryDirectory[str] | None = None
         self._json: TextIO | None = None
         self._video: cv2.VideoWriter | None = None
         self._has_record = False
+        self._latest_detections: list[Detection] = []
 
     def __enter__(self) -> Self:
         self.summary_path.parent.mkdir(parents=True, exist_ok=True)
@@ -52,9 +60,15 @@ class DetectionOutput:
             self._json = (Path(self._directory.name) / "detections.json").open(
                 "w", encoding="utf-8"
             )
-            self._json.write(
-                '{"model": ' + json.dumps(self.model_name) + ', "frames": [\n'
+            header = json.dumps(
+                {
+                    "model": self.model_name,
+                    "frame_step": self.frame_step,
+                    "confidence": self.confidence,
+                },
+                allow_nan=False,
             )
+            self._json.write(f'{header[:-1]}, "frames": [\n')
         except OSError:
             try:
                 self._close()
@@ -88,7 +102,8 @@ class DetectionOutput:
             )
             self._json.write((",\n" if self._has_record else "") + content)
             self._has_record = True
-            _annotate_frame(frame, detections)
+            self._latest_detections = list(detections)
+        _annotate_frame(frame, self._latest_detections)
         self._video.write(frame)
 
     def finalize(self, summary: VideoSummary) -> None:

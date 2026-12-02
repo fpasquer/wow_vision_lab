@@ -209,16 +209,20 @@ a completed run produces:
 - `data/output/sample-summary-annotated.mp4`: every decoded frame at the
   original dimensions and FPS.
 
-Only sampled frames receive boxes and class/confidence labels. Other frames
-are kept without annotations; detections are not reused or tracked. The MP4
-uses OpenCV's `mp4v` writer and does not preserve audio.
+Every output frame displays the latest detections from the most recent sampled
+inference, replacing them on the next sampled frame (including clearing them
+when no objects are detected). The MP4 uses OpenCV's `mp4v` writer and does not
+preserve audio.
 
-Detection JSON contains the selected weights filename and one record per
-sampled frame, including frames without detections:
+Detection JSON contains the selected weights filename, sampling step,
+confidence threshold, and one record per sampled frame, including frames
+without detections:
 
 ```json
 {
   "model": "yolo11n.pt",
+  "frame_step": 5,
+  "confidence": 0.25,
   "frames": [
     {
       "frame_index": 0,
